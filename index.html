@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#2b170b">
+  <meta name="description" content="Apple Collector - a cozy pixel-art physics puzzle. Pull apples with your magnet and roll them into the basket.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Apple Collector</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="favicon.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <div id="stage">
+      <!-- In-game HUD -->
+      <div id="hud" class="hidden">
+        <div class="hud-left"><span class="lv-badge" id="hud-level">01</span><span id="hud-name"></span></div>
+        <div class="hud-mid">
+          <i class="icon icon-apple"></i><span id="hud-apples">0/0</span>
+          <span class="sep"></span>
+          <i class="icon icon-clock"></i><span id="hud-time">0.0</span>
+        </div>
+        <div class="hud-right">
+          <button class="icon-btn" data-action="restart" aria-label="Restart level" title="Restart (R)"><i class="icon icon-restart"></i></button>
+          <button class="icon-btn" data-action="pause" aria-label="Pause" title="Pause (Esc)"><i class="icon icon-pause"></i></button>
+        </div>
+      </div>
+
+      <canvas id="board" width="384" height="224" aria-label="Game board"></canvas>
+
+      <div id="banner" class="hidden">
+        <div class="banner-lv"></div>
+        <div class="banner-name"></div>
+        <div class="banner-hint"></div>
+      </div>
+      <div id="start-hint" class="hidden">HOLD TO PULL APPLES</div>
+
+      <!-- Loading -->
+      <section class="screen" id="screen-loading">
+        <div class="loading-box">
+          <img class="loading-apple" src="assets/sprites/apple_big.png" alt="">
+          <div>LOADING</div>
+          <div class="bar"><div class="bar-fill" id="load-fill"></div></div>
+          <div id="load-error" class="hidden"></div>
+        </div>
+      </section>
+
+      <!-- Main menu -->
+      <section class="screen hidden" id="screen-menu">
+        <div class="menu-top-right">
+          <button class="icon-btn" data-action="toggle-sfx" aria-label="Toggle sound effects" title="Sound (M)"><i class="icon icon-sound-on"></i></button>
+          <button class="icon-btn" data-action="toggle-music" aria-label="Toggle music" title="Music"><i class="icon icon-music-on"></i></button>
+        </div>
+        <div class="logo">
+          <img class="logo-apple" src="assets/sprites/apple_big.png" alt="">
+          <h1><span class="logo-a">APPLE</span><span class="logo-b">COLLECTOR</span></h1>
+        </div>
+        <div class="menu-buttons">
+          <button class="btn btn-big" data-action="play" id="btn-play">PLAY</button>
+          <button class="btn" data-action="levels">LEVELS</button>
+          <button class="btn" data-action="settings">SETTINGS</button>
+        </div>
+        <div class="menu-footer">
+          <span><i class="icon icon-star"></i><span id="menu-stars">0/0</span></span>
+          <span class="credit">MADE WITH MATTER.JS</span>
+        </div>
+      </section>
+
+      <!-- Level select -->
+      <section class="screen hidden" id="screen-levels">
+        <div class="screen-head">
+          <button class="icon-btn" data-action="menu" aria-label="Back to menu"><i class="icon icon-back"></i></button>
+          <h2>SELECT LEVEL</h2>
+          <span class="head-stars"><i class="icon icon-star"></i><span id="levels-stars">0/0</span></span>
+        </div>
+        <div id="level-grid"></div>
+      </section>
+
+      <!-- Settings -->
+      <section class="screen hidden" id="screen-settings">
+        <div class="panel">
+          <h2>SETTINGS</h2>
+          <div class="setting-row"><span>SOUND FX</span><button class="btn btn-toggle" data-setting="sfx">ON</button></div>
+          <div class="setting-row"><span>MUSIC</span><button class="btn btn-toggle" data-setting="music">ON</button></div>
+          <div class="setting-row"><span>SCREEN SHAKE</span><button class="btn btn-toggle" data-setting="shake">ON</button></div>
+          <div class="setting-row"><span>PULL RADIUS</span><button class="btn btn-toggle" data-setting="radius">ON</button></div>
+          <div class="setting-row"><span>PROGRESS</span><button class="btn btn-danger" data-action="reset" id="btn-reset">RESET</button></div>
+          <button class="btn" data-action="back">BACK</button>
+        </div>
+      </section>
+
+      <!-- Pause -->
+      <section class="screen hidden" id="screen-pause">
+        <div class="panel">
+          <h2>PAUSED</h2>
+          <button class="btn btn-big" data-action="resume">RESUME</button>
+          <button class="btn" data-action="restart">RESTART</button>
+          <button class="btn" data-action="levels">LEVELS</button>
+          <button class="btn" data-action="settings">SETTINGS</button>
+          <button class="btn" data-action="menu">MAIN MENU</button>
+        </div>
+      </section>
+
+      <!-- Level complete -->
+      <section class="screen hidden" id="screen-win">
+        <div class="panel panel-win">
+          <h2 id="win-title">LEVEL CLEAR!</h2>
+          <div class="big-stars"><i class="bstar"></i><i class="bstar"></i><i class="bstar"></i></div>
+          <div class="win-stats">
+            <div>TIME <span class="val" id="win-time">0.0</span></div>
+            <div id="win-best">BEST <span class="val">0.0</span></div>
+          </div>
+          <div class="win-goal" id="win-goal"></div>
+          <div class="row-buttons">
+            <button class="icon-btn big" data-action="levels" aria-label="Level select" title="Levels"><i class="icon icon-grid"></i></button>
+            <button class="icon-btn big" data-action="restart" aria-label="Replay level" title="Replay"><i class="icon icon-restart"></i></button>
+            <button class="btn btn-big" data-action="next" id="btn-next">NEXT</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game over -->
+      <section class="screen hidden" id="screen-lose">
+        <div class="panel panel-lose">
+          <h2>OH NO!</h2>
+          <img class="sad-apple" src="assets/sprites/apple_big.png" alt="">
+          <p id="lose-reason">AN APPLE WAS LOST</p>
+          <div class="row-buttons">
+            <button class="icon-btn big" data-action="levels" aria-label="Level select" title="Levels"><i class="icon icon-grid"></i></button>
+            <button class="icon-btn big" data-action="menu" aria-label="Main menu" title="Menu"><i class="icon icon-home"></i></button>
+            <button class="btn btn-big" data-action="restart">RETRY</button>
+          </div>
+        </div>
+      </section>
+
+      <canvas id="wipe" width="384" height="240"></canvas>
+    </div>
+    <div id="rotate-hint">TURN YOUR PHONE SIDEWAYS FOR A BIGGER BOARD</div>
+  </div>
+
+  <noscript><p style="padding:20px;font-family:monospace;color:#fff">Apple Collector needs JavaScript to run.</p></noscript>
+
+  <script src="js/lib/matter.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/sprites.js"></script>
+  <script src="js/effects.js"></script>
+  <script src="js/physics.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
